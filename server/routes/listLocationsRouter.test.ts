@@ -1,14 +1,11 @@
 import type { Express } from 'express'
 import request from 'supertest'
 import { appWithAllRoutes, user } from './testutils/appSetup'
-import AuditService from '../services/auditService'
 import LocationsService from '../services/locationsService'
 import type { NonResidentialSummary } from '../@types/locationsApi/locationsApiTypes'
 
-jest.mock('../services/auditService')
 jest.mock('../services/locationsService')
 
-const auditService = new AuditService(null) as jest.Mocked<AuditService>
 const locationsService = new LocationsService(null) as jest.Mocked<LocationsService>
 
 let app: Express
@@ -79,14 +76,12 @@ afterEach(() => {
 describe('GET /', () => {
   beforeEach(() => {
     app = appWithAllRoutes({
-      services: { auditService, locationsService },
+      services: { locationsService },
       userSupplier: () => user,
     })
   })
 
   it('should redirect to view for current caseload', () => {
-    auditService.logPageView.mockResolvedValue(null)
-
     return request(app)
       .get('/')
       .expect('Content-Type', /text\/plain; charset=utf-8/)
@@ -99,14 +94,13 @@ describe('GET /prison/TST', () => {
   describe('for view-only user', () => {
     beforeEach(() => {
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => user,
         canAccess: () => false,
       })
     })
 
     it('should render page with "View non-residential locations" heading', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -119,7 +113,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should have correct page title for view user', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -133,7 +126,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should not display Actions column', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -145,7 +137,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should render breadcrumb with "View non-residential locations"', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -157,7 +148,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should not display Add a non-residential location button', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -172,14 +162,13 @@ describe('GET /prison/TST', () => {
   describe('status filter', () => {
     beforeEach(() => {
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => user,
         canAccess: () => false,
       })
     })
 
     it('should call service with the default status (ACTIVE) when no status provided', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -200,7 +189,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should call service with specified statuses when filter provided', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -221,7 +209,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should call service with multiple statuses when multiple filters provided', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -242,7 +229,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should render status filter checkboxes with counts', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
       locationsService.getNonResidentialLocationCount.mockImplementation((token, prisonId, status) => {
         if (status[0] === 'ACTIVE') return Promise.resolve(89)
@@ -266,7 +252,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should have only ACTIVE checked by default', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -283,7 +268,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should preserve status filter in pagination links', () => {
-      auditService.logPageView.mockResolvedValue(null)
       const multiPageResponse = {
         ...mockLocationsResponse,
         locations: {
@@ -307,14 +291,13 @@ describe('GET /prison/TST', () => {
   describe('service type filter', () => {
     beforeEach(() => {
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => user,
         canAccess: () => false,
       })
     })
 
     it('should pass no service type filter to API when not provided', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -335,7 +318,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should pass single service family type when one provided', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -356,7 +338,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should pass multiple service types when more than one provided', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -377,7 +358,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should render service type checkboxes with counts', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
       locationsService.getNonResidentialLocationCount.mockImplementation((token, prisonId, status, serviceTypes) => {
         if (serviceTypes && serviceTypes[0] === 'APPOINTMENT') return Promise.resolve(15)
@@ -398,7 +378,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should mark the selected service type checkboxes as checked', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -411,7 +390,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should preserve service type filter in pagination links', () => {
-      auditService.logPageView.mockResolvedValue(null)
       const multiPageResponse = {
         ...mockLocationsResponse,
         locations: {
@@ -434,14 +412,13 @@ describe('GET /prison/TST', () => {
   describe('selected filter chips', () => {
     beforeEach(() => {
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => user,
         canAccess: () => false,
       })
     })
 
     it('should render selected filter chips for selected statuses and services', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -458,7 +435,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should not render the selected filters panel when no filters are applied', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -470,7 +446,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('reset filters link should return to the active-only default', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -490,14 +465,13 @@ describe('GET /prison/TST', () => {
   describe('sorting', () => {
     beforeEach(() => {
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => user,
         canAccess: () => false,
       })
     })
 
     it('should use default sort (localName,asc) when no sort param provided', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -518,7 +492,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should pass through valid sort param with secondary sort by localName when sorting by status', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -539,7 +512,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should add secondary sort by localName when sorting by status ascending', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -560,7 +532,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should fall back to default sort key for invalid sort key', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -581,7 +552,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should fall back to asc for invalid sort direction', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -602,7 +572,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should preserve sort in pagination href template', () => {
-      auditService.logPageView.mockResolvedValue(null)
       const multiPageResponse = {
         ...mockLocationsResponse,
         locations: {
@@ -624,7 +593,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should include sortHrefTemplate in rendered page', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -637,7 +605,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should render table with moj-sortable-table data-module', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -649,7 +616,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should render Location column with aria-sort ascending when sorted by localName,asc', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -661,7 +627,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should render Status column with aria-sort descending when sorted by status,desc', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -673,7 +638,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should render unsorted columns with aria-sort none', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -688,14 +652,13 @@ describe('GET /prison/TST', () => {
   describe('"View all results" link', () => {
     beforeEach(() => {
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => user,
         canAccess: () => false,
       })
     })
 
     it('should render the link with size=<totalElements> when there is more than one page', () => {
-      auditService.logPageView.mockResolvedValue(null)
       const multiPageResponse = {
         ...mockLocationsResponse,
         locations: {
@@ -716,7 +679,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should not render the link when only one page of results', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -728,7 +690,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should not render the link when viewing all results on a single page (size matches total)', () => {
-      auditService.logPageView.mockResolvedValue(null)
       const singlePageAllResponse = {
         ...mockLocationsResponse,
         locations: {
@@ -749,7 +710,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should preserve filters and sort in the view-all link', () => {
-      auditService.logPageView.mockResolvedValue(null)
       const multiPageResponse = {
         ...mockLocationsResponse,
         locations: {
@@ -778,14 +738,13 @@ describe('GET /prison/TST', () => {
   describe('for edit user', () => {
     beforeEach(() => {
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => user,
         canAccess: permission => permission === 'edit_non_resi',
       })
     })
 
     it('should render page with "Edit non-residential locations" heading', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -798,7 +757,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should have correct page title for edit user', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -812,7 +770,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should display Actions column', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -824,7 +781,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should display Change links', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -837,7 +793,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should render breadcrumb with "Edit the list of non-residential locations"', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -852,7 +807,6 @@ describe('GET /prison/TST', () => {
     })
 
     it('should display Add a non-residential location button', () => {
-      auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
 
       return request(app)
@@ -874,7 +828,7 @@ describe('GET /prison/TST', () => {
         caseloads: [{ id: 'OTHER', name: 'Other Prison (HMP)' }],
       }
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => userWithoutCaseload,
       })
 
@@ -885,10 +839,9 @@ describe('GET /prison/TST', () => {
   describe('error handling', () => {
     beforeEach(() => {
       app = appWithAllRoutes({
-        services: { auditService, locationsService },
+        services: { locationsService },
         userSupplier: () => user,
       })
-      auditService.logPageView.mockResolvedValue(null)
     })
 
     it('renders the generic error page when getNonResidentialLocations rejects', () => {
@@ -935,11 +888,10 @@ describe('filter memory', () => {
 
   beforeEach(() => {
     app = appWithAllRoutes({
-      services: { auditService, locationsService },
+      services: { locationsService },
       userSupplier: () => user,
     })
     agent = request.agent(app)
-    auditService.logPageView.mockResolvedValue(null)
     locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
   })
 
