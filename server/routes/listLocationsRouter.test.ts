@@ -283,6 +283,19 @@ describe('GET /prison/TST', () => {
         })
     })
 
+    it('should not fetch the list when every status is unticked, but still show the counts', () => {
+      auditService.logPageView.mockResolvedValue(null)
+
+      return request(app)
+        .get('/prison/TST?status=NONE')
+        .expect(200)
+        .expect(res => {
+          expect(locationsService.getNonResidentialLocations).not.toHaveBeenCalled()
+          expect(locationsService.getNonResidentialCounts).toHaveBeenCalledTimes(1)
+          expect(res.text).toContain('Active (10)')
+        })
+    })
+
     it('should have only ACTIVE checked by default', () => {
       auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)

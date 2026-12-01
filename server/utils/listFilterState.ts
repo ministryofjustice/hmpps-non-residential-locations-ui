@@ -1,7 +1,5 @@
 import { Request } from 'express'
 
-export const ALL_STATUSES = ['ACTIVE', 'INACTIVE', 'ARCHIVED']
-
 // Only active locations are shown until the user asks for more. Inactive and archived
 // locations are still one click away via the status filter.
 export const DEFAULT_STATUSES = ['ACTIVE']
