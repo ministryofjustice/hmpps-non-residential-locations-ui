@@ -68,7 +68,11 @@ const mockServiceTypes: Array<{ key: string; description: string }> = [
 
 beforeEach(() => {
   // Default mock for location counts - can be overridden in specific tests
-  locationsService.getNonResidentialLocationCount.mockResolvedValue(10)
+  locationsService.getNonResidentialCounts.mockResolvedValue({
+    prisonId: 'TST',
+    statuses: { ACTIVE: 10, INACTIVE: 10, ARCHIVED: 10, DRAFT: 0 },
+    serviceTypes: { APPOINTMENT: 10, HEARING_LOCATION: 10 },
+  })
   locationsService.getServiceTypes.mockResolvedValue(mockServiceTypes)
 })
 
@@ -244,11 +248,10 @@ describe('GET /prison/TST', () => {
     it('should render status filter checkboxes with counts', () => {
       auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
-      locationsService.getNonResidentialLocationCount.mockImplementation((token, prisonId, status) => {
-        if (status[0] === 'ACTIVE') return Promise.resolve(89)
-        if (status[0] === 'INACTIVE') return Promise.resolve(16)
-        if (status[0] === 'ARCHIVED') return Promise.resolve(10)
-        return Promise.resolve(0)
+      locationsService.getNonResidentialCounts.mockResolvedValue({
+        prisonId: 'TST',
+        statuses: { ACTIVE: 89, INACTIVE: 16, ARCHIVED: 10, DRAFT: 0 },
+        serviceTypes: {},
       })
 
       return request(app)
@@ -262,6 +265,21 @@ describe('GET /prison/TST', () => {
           expect(res.text).toContain('Active (89)')
           expect(res.text).toContain('Inactive (16)')
           expect(res.text).toContain('Archived (10)')
+        })
+    })
+
+    it('should get all the filter counts in one call', () => {
+      auditService.logPageView.mockResolvedValue(null)
+      locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
+
+      return request(app)
+        .get('/prison/TST?status=INACTIVE&serviceType=APPOINTMENT')
+        .expect(200)
+        .expect(() => {
+          // The counts do not depend on the filters chosen
+          expect(locationsService.getNonResidentialCounts).toHaveBeenCalledTimes(1)
+          expect(locationsService.getNonResidentialCounts).toHaveBeenCalledWith(undefined, 'TST')
+          expect(locationsService.getNonResidentialLocations).toHaveBeenCalledTimes(1)
         })
     })
 
@@ -379,10 +397,10 @@ describe('GET /prison/TST', () => {
     it('should render service type checkboxes with counts', () => {
       auditService.logPageView.mockResolvedValue(null)
       locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
-      locationsService.getNonResidentialLocationCount.mockImplementation((token, prisonId, status, serviceTypes) => {
-        if (serviceTypes && serviceTypes[0] === 'APPOINTMENT') return Promise.resolve(15)
-        if (serviceTypes && serviceTypes[0] === 'HEARING_LOCATION') return Promise.resolve(42)
-        return Promise.resolve(0)
+      locationsService.getNonResidentialCounts.mockResolvedValue({
+        prisonId: 'TST',
+        statuses: { ACTIVE: 10, INACTIVE: 0, ARCHIVED: 0, DRAFT: 0 },
+        serviceTypes: { APPOINTMENT: 15, HEARING_LOCATION: 42 },
       })
 
       return request(app)
@@ -394,6 +412,24 @@ describe('GET /prison/TST', () => {
           expect(res.text).toContain('value="HEARING_LOCATION"')
           expect(res.text).toContain('Appointments (15)')
           expect(res.text).toContain('Adjudications - hearing location (42)')
+        })
+    })
+
+    it('should show a count of 0 for a service type the counts do not include', () => {
+      auditService.logPageView.mockResolvedValue(null)
+      locationsService.getNonResidentialLocations.mockResolvedValue(mockLocationsResponse)
+      locationsService.getNonResidentialCounts.mockResolvedValue({
+        prisonId: 'TST',
+        statuses: { ACTIVE: 10, INACTIVE: 0, ARCHIVED: 0, DRAFT: 0 },
+        serviceTypes: { APPOINTMENT: 15 },
+      })
+
+      return request(app)
+        .get('/prison/TST')
+        .expect(200)
+        .expect(res => {
+          expect(res.text).toContain('Appointments (15)')
+          expect(res.text).toContain('Adjudications - hearing location (0)')
         })
     })
 
@@ -1015,8 +1051,8 @@ describe('GET /prison/TST', () => {
         })
     })
 
-    it('renders the generic error page when getNonResidentialLocationCount rejects', () => {
-      locationsService.getNonResidentialLocationCount.mockRejectedValue(new Error('Counts API failure'))
+    it('renders the generic error page when getNonResidentialCounts rejects', () => {
+      locationsService.getNonResidentialCounts.mockRejectedValue(new Error('Counts API failure'))
 
       return request(app)
         .get('/prison/TST')

@@ -26,19 +26,12 @@ export default class LocationsService {
     })
   }
 
-  async getNonResidentialLocationCount(
-    token: string,
-    prisonId: string,
-    status: string[],
-    serviceTypes?: string[],
-  ): Promise<number> {
-    const result = await this.locationsApiClient.locations.getNonResidentialSummary(token, {
-      prisonId,
-      size: '1',
-      status: status.join(','),
-      serviceType: serviceTypes?.length ? serviceTypes.join(',') : undefined,
-    })
-    return result.locations.totalElements
+  /**
+   * The number of locations for each status and each service type, for the counts beside the list filters.
+   * One call, rather than one summary call per filter option (MAPB-1210).
+   */
+  async getNonResidentialCounts(token: string, prisonId: string) {
+    return this.locationsApiClient.locations.getNonResidentialCounts(token, { prisonId })
   }
 
   async getNonResidentialLocationByLocalName(token: string, prisonId: string, localName: string) {
