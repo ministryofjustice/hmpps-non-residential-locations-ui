@@ -35,12 +35,13 @@ export default function createErrorHandler(production: boolean) {
 
     // A fault: record it as an exception, linked to the request, as well as in the log
     if (status >= 500) {
+      // The path without its query string, which can hold the free-text name search. The status of the API call,
+      // if a failed call caused this.
       reportException(error, {
         method: req.method,
-        route: req.route?.path,
         path: req.path,
         status,
-        apiStatus: errorStatus,
+        apiStatus: 'responseStatus' in error ? error.responseStatus : undefined,
       })
     }
 

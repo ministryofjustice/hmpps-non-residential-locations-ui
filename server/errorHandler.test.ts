@@ -60,11 +60,10 @@ describe('exceptions in Application Insights', () => {
 
   it('records a server error as an exception', async () => {
     const error = new Error('Something broke')
-    await request(appRaising(error)).get('/prison/TST').expect(500)
+    await request(appRaising(error)).get('/prison/TST?localName=Gym').expect(500)
 
     expect(reportException).toHaveBeenCalledWith(error, {
       method: 'GET',
-      route: '/prison/:prisonId',
       path: '/prison/TST',
       status: 500,
       apiStatus: undefined,
@@ -76,6 +75,14 @@ describe('exceptions in Application Insights', () => {
     await request(appRaising(error)).get('/prison/TST').expect(500)
 
     expect(reportException).toHaveBeenCalledWith(error, expect.objectContaining({ status: 500, apiStatus: 400 }))
+  })
+
+  it('does not record an error with a status below 500', async () => {
+    await request(appRaising(Object.assign(new Error('Bad Request'), { status: 400 })))
+      .get('/prison/TST')
+      .expect(400)
+
+    expect(reportException).not.toHaveBeenCalled()
   })
 
   it('does not record a page that was not found', async () => {
