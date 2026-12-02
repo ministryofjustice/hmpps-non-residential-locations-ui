@@ -131,9 +131,9 @@ context('Locations List', () => {
     it('should display checkboxes with counts', () => {
       cy.signIn()
       const indexPage = IndexPage.forViewUser()
-      indexPage.statusFilterForm().should('contain.text', 'Active (')
-      indexPage.statusFilterForm().should('contain.text', 'Inactive (')
-      indexPage.statusFilterForm().should('contain.text', 'Archived (')
+      indexPage.statusFilterForm().should('contain.text', 'Active (1)')
+      indexPage.statusFilterForm().should('contain.text', 'Inactive (1)')
+      indexPage.statusFilterForm().should('contain.text', 'Archived (1)')
     })
 
     it('should display Apply filters button and Reset filters link', () => {

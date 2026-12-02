@@ -9,12 +9,7 @@ import handleCaseloadChange from '../middleware/handleCaseloadChange'
 import asyncMiddleware from '../middleware/asyncMiddleware'
 import logPageView from '../middleware/logPageView'
 import { Page } from '../services/auditService'
-import resolveFilterState, {
-  ALL_STATUSES,
-  DEFAULT_STATUSES,
-  apiSortParam,
-  buildQueryString,
-} from '../utils/listFilterState'
+import resolveFilterState, { DEFAULT_STATUSES, apiSortParam, buildQueryString } from '../utils/listFilterState'
 
 export default function routes({ locationsService, auditService }: Services): Router {
   const router = Router()
@@ -72,33 +67,37 @@ export default function routes({ locationsService, auditService }: Services): Ro
       const pageNo = page && !Number.isNaN(Number(page)) ? Number(page) - 1 : null
       const sortParamForApi = apiSortParam(sortParam)
 
-      // Fetch service types for the service filter. The list is filtered at the individual
-      // service-type level (e.g. "Adjudications - hearing location") rather than by service family.
-      const serviceTypes = await locationsService.getServiceTypes(systemToken)
-
-      // Fetch counts for each status and each service type in parallel
-      const statusCountPromises = ALL_STATUSES.map(s =>
-        locationsService.getNonResidentialLocationCount(systemToken, prisonId, [s]),
-      )
-      const serviceCountPromises = serviceTypes.map(type =>
-        locationsService.getNonResidentialLocationCount(systemToken, prisonId, ALL_STATUSES, [type.key]),
-      )
-
-      const [statusCountValues, serviceCountValues] = await Promise.all([
-        Promise.all(statusCountPromises),
-        Promise.all(serviceCountPromises),
+      // The service types for the service filter, the number of locations for each status and each service
+      // type (one call), and the page of locations, all at once since none depends on another. The list is
+      // filtered at the individual service-type level (e.g. "Adjudications - hearing location") rather than
+      // by service family. With no status selected the list is empty, so it is not fetched.
+      const [serviceTypes, counts, locationsResult] = await Promise.all([
+        locationsService.getServiceTypes(systemToken),
+        locationsService.getNonResidentialCounts(systemToken, prisonId),
+        selectedStatuses.length === 0
+          ? null
+          : locationsService.getNonResidentialLocations(
+              systemToken,
+              prisonId,
+              pageNo ? `${pageNo}` : undefined,
+              selectedStatuses,
+              sortParamForApi,
+              selectedServiceTypes,
+              wildcardName,
+              pageSize,
+            ),
       ])
 
       const statusCounts = {
-        ACTIVE: statusCountValues[0],
-        INACTIVE: statusCountValues[1],
-        ARCHIVED: statusCountValues[2],
+        ACTIVE: counts.statuses.ACTIVE ?? 0,
+        INACTIVE: counts.statuses.INACTIVE ?? 0,
+        ARCHIVED: counts.statuses.ARCHIVED ?? 0,
       }
 
-      const serviceTypeOptions = serviceTypes.map((type, index) => ({
+      const serviceTypeOptions = serviceTypes.map(type => ({
         key: type.key,
         description: type.description,
-        count: serviceCountValues[index],
+        count: counts.serviceTypes[type.key] ?? 0,
         checked: selectedServiceTypes.includes(type.key),
       }))
 
@@ -134,8 +133,8 @@ export default function routes({ locationsService, auditService }: Services): Ro
         localName: null,
       })
 
-      // If no statuses selected, show an empty result
-      if (selectedStatuses.length === 0) {
+      // No status selected, so the list was not fetched: show an empty result
+      if (!locationsResult) {
         const emptyLocations = {
           content: [] as never[],
           numberOfElements: 0,
@@ -172,18 +171,6 @@ export default function routes({ locationsService, auditService }: Services): Ro
           viewAllHref: null as string | null,
         })
       }
-
-      // Fetch locations for selected statuses
-      const locationsResult = await locationsService.getNonResidentialLocations(
-        systemToken,
-        prisonId,
-        pageNo ? `${pageNo}` : undefined,
-        selectedStatuses,
-        sortParamForApi,
-        selectedServiceTypes,
-        wildcardName,
-        pageSize,
-      )
 
       const { locations } = locationsResult
       const { pageable } = locations
