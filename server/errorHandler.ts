@@ -13,10 +13,6 @@ export default function createErrorHandler(production: boolean) {
       return res.redirect('/sign-out')
     }
 
-    if (error.message === 'Caseload is not accessible by this user.') {
-      logger.info(error.message)
-    }
-
     if (!production) {
       res.locals.message = error.message
       res.locals.status = errorStatus as number

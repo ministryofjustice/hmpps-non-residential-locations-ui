@@ -12,6 +12,8 @@ describe('validateCaseload', () => {
         user: { caseloads: [{ id: 'TST' }] },
         prisonId: 'TST',
       },
+      status: jest.fn(),
+      render: jest.fn(),
     }
     next = jest.fn()
   })
@@ -19,12 +21,14 @@ describe('validateCaseload', () => {
   it('calls next with no error if caseload is accessible', async () => {
     await validateCaseload()(req, res, next)
     expect(next).toHaveBeenCalledWith()
+    expect(res.render).not.toHaveBeenCalled()
   })
 
-  it('calls next with error if caseload is not in users caseloads', async () => {
+  it('shows the access page with status 403 if caseload is not in users caseloads', async () => {
     res.locals.prisonId = 'MDI'
     await validateCaseload()(req, res, next)
-    expect(next).toHaveBeenCalledWith(expect.any(Error))
-    expect(next.mock.calls[0][0].message).toBe('Caseload is not accessible by this user.')
+    expect(next).not.toHaveBeenCalled()
+    expect(res.status).toHaveBeenCalledWith(403)
+    expect(res.render).toHaveBeenCalledWith('pages/errors/noPrisonAccess', { prisonId: 'MDI' })
   })
 })

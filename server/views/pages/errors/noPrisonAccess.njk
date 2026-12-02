@@ -1,0 +1,27 @@
+{% extends "../../partials/layout.njk" %}
+
+{% set title = "You do not have access to this prison" %}
+
+{% block pageTitle %}{{ applicationName }} - {{ title }}{% endblock %}
+
+{% block content %}
+  <div class="govuk-width-container">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">{{ title }}</h1>
+
+        <p class="govuk-body">
+          {{ prisonId }} is not one of your caseloads, so you cannot view its non-residential locations.
+        </p>
+
+        <p class="govuk-body">
+          If you need access, ask your local system administrator to add it to your caseloads.
+        </p>
+
+        <p class="govuk-body">
+          <a class="govuk-link" href="/">Go to non-residential locations for your current caseload</a>
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

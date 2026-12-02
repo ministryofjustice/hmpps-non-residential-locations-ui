@@ -1,0 +1,27 @@
+{% extends "../../partials/layout.njk" %}
+
+{% set title = "Change your caseload to a prison" %}
+
+{% block pageTitle %}{{ applicationName }} - {{ title }}{% endblock %}
+
+{% block content %}
+  <div class="govuk-width-container">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">{{ title }}</h1>
+
+        <p class="govuk-body">
+          Non-residential locations are managed for each prison. Your caseload is {{ caseloadName }}, which is not a prison.
+        </p>
+
+        <p class="govuk-body">
+          Change your caseload to the prison you want to work on, then come back to this service.
+        </p>
+
+        <p class="govuk-body">
+          <a class="govuk-link" href="{{ dpsUrl }}/change-caseload">Change your caseload</a>
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

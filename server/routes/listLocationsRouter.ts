@@ -21,8 +21,15 @@ export default function routes({ locationsService, auditService }: Services): Ro
   router.get(
     '/prison/:prisonId',
     (req, res, next) => {
-      res.locals.prisonId = req.params.prisonId
-      next()
+      // Prison IDs are upper case. Send a lower-case one, e.g. /prison/cfi, to the upper-case address.
+      const prisonId = req.params.prisonId as string
+      if (prisonId !== prisonId.toUpperCase()) {
+        const queryStart = req.originalUrl.indexOf('?')
+        const query = queryStart === -1 ? '' : req.originalUrl.substring(queryStart)
+        return res.redirect(`/prison/${encodeURIComponent(prisonId.toUpperCase())}${query}`)
+      }
+      res.locals.prisonId = prisonId
+      return next()
     },
     handleCaseloadChange(),
     validateCaseload(),
@@ -35,6 +42,13 @@ export default function routes({ locationsService, auditService }: Services): Ro
         logger.info(`Getting prison configuration for ${prisonId}`)
         await locationsService.getPrisonConfiguration(systemToken, prisonId)
       } catch (error) {
+        // The API rejects an ID that is not a prison's with 400. This happens when a user's active caseload is
+        // not a prison, for example central administration (CADM_I): ask them to change to a prison.
+        if (error.responseStatus === 400) {
+          logger.info(`${prisonId} is not a prison, asking the user to change caseload`)
+          const caseload = res.locals.user.caseloads.find(c => c.id === prisonId)
+          return res.render('pages/errors/notAPrison', { caseloadName: caseload?.name || prisonId })
+        }
         logger.error(`Error getting prison configuration for ${prisonId}. Prison may not exist.  ${error}`)
         return next(error)
       }
