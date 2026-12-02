@@ -42,10 +42,11 @@ export default function routes({ locationsService, auditService }: Services): Ro
         logger.info(`Getting prison configuration for ${prisonId}`)
         await locationsService.getPrisonConfiguration(systemToken, prisonId)
       } catch (error) {
-        // The API rejects an ID that is not a prison's with 400. This happens when a user's active caseload is
-        // not a prison, for example central administration (CADM_I): ask them to change to a prison.
+        // The API rejects an ID that is not a prison's with 400. This happens when the user has signed in with a
+        // central administration (CADM_I) account, which has no prisons: ask them to sign in with their prison
+        // account instead.
         if (error.responseStatus === 400) {
-          logger.info(`${prisonId} is not a prison, asking the user to change caseload`)
+          logger.info(`${prisonId} is not a prison, asking the user to sign in with their prison account`)
           const caseload = res.locals.user.caseloads.find(c => c.id === prisonId)
           return res.render('pages/errors/notAPrison', { caseloadName: caseload?.name || prisonId })
         }

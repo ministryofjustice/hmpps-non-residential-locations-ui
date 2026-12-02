@@ -1,6 +1,6 @@
 {% extends "../../partials/layout.njk" %}
 
-{% set title = "Change your caseload to a prison" %}
+{% set title = "Sign in with your prison account" %}
 
 {% block content %}
   <div class="govuk-width-container">
@@ -9,15 +9,15 @@
         <h1 class="govuk-heading-l">{{ title }}</h1>
 
         <p class="govuk-body">
-          Non-residential locations are managed for each prison. Your caseload is {{ caseloadName }}, which is not a prison.
+          You are signed in with an account for {{ caseloadName }}, which is not a prison. Non-residential locations are managed for each prison.
         </p>
 
         <p class="govuk-body">
-          Change your caseload to the prison you want to work on, then come back to this service.
+          Sign out, then sign in with the account you use for your prison.
         </p>
 
         <p class="govuk-body">
-          <a class="govuk-link" href="{{ dpsUrl }}/change-caseload">Change your caseload</a>
+          <a class="govuk-link" href="/sign-out">Sign out</a>
         </p>
       </div>
     </div>

@@ -963,16 +963,16 @@ describe('GET /prison/TST', () => {
         })
       })
 
-      it('should ask the user to change their caseload to a prison', () => {
+      it('should ask the user to sign in with their prison account', () => {
         locationsService.getPrisonConfiguration.mockRejectedValue({ responseStatus: 400, message: 'Bad Request' })
 
         return request(app)
           .get('/prison/CADM_I')
           .expect(200)
           .expect(res => {
-            expect(res.text).toContain('<title>Change your caseload to a prison - ')
-            expect(res.text).toContain('Central Administration Caseload For Hmps, which is not a prison')
-            expect(res.text).toContain('/change-caseload')
+            expect(res.text).toContain('<title>Sign in with your prison account - ')
+            expect(res.text).toContain('an account for Central Administration Caseload For Hmps, which is not a prison')
+            expect(res.text).toContain('href="/sign-out"')
             expect(locationsService.getNonResidentialLocations).not.toHaveBeenCalled()
           })
       })
