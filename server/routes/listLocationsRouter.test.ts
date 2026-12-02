@@ -927,7 +927,64 @@ describe('GET /prison/TST', () => {
         userSupplier: () => userWithoutCaseload,
       })
 
-      return request(app).get('/prison/TST').expect(500)
+      return request(app)
+        .get('/prison/TST')
+        .expect(403)
+        .expect(res => {
+          expect(res.text).toContain('<title>You do not have access to this prison - ')
+          expect(res.text).toContain('TST is not one of your caseloads')
+          expect(locationsService.getPrisonConfiguration).not.toHaveBeenCalled()
+        })
+    })
+
+    it('should send a lower-case prison ID to the upper-case address, keeping the filters', () => {
+      app = appWithAllRoutes({
+        services: { auditService, locationsService },
+        userSupplier: () => user,
+      })
+
+      return request(app)
+        .get('/prison/tst?status=ARCHIVED&page=2')
+        .expect(302)
+        .expect('Location', '/prison/TST?status=ARCHIVED&page=2')
+    })
+
+    describe('when the caseload is not a prison', () => {
+      const centralAdminUser = {
+        ...user,
+        activeCaseload: { id: 'CADM_I', name: 'Central Administration Caseload For Hmps' },
+        caseloads: [...user.caseloads, { id: 'CADM_I', name: 'Central Administration Caseload For Hmps' }],
+      }
+
+      beforeEach(() => {
+        app = appWithAllRoutes({
+          services: { auditService, locationsService },
+          userSupplier: () => centralAdminUser,
+        })
+      })
+
+      it('should ask the user to sign in with their prison account', () => {
+        locationsService.getPrisonConfiguration.mockRejectedValue({ responseStatus: 400, message: 'Bad Request' })
+
+        return request(app)
+          .get('/prison/CADM_I')
+          .expect(200)
+          .expect(res => {
+            expect(res.text).toContain('<title>Sign in with your prison account - ')
+            expect(res.text).toContain('an account for Central Administration Caseload For Hmps, which is not a prison')
+            expect(res.text).toContain('href="/sign-out"')
+            expect(locationsService.getNonResidentialLocations).not.toHaveBeenCalled()
+          })
+      })
+
+      it('should still show the error page for any other failure', () => {
+        locationsService.getPrisonConfiguration.mockRejectedValue({ responseStatus: 500, message: 'Server Error' })
+
+        return request(app)
+          .get('/prison/CADM_I')
+          .expect(500)
+          .expect(res => expect(res.text).toContain('Sorry, there is a problem with this service'))
+      })
     })
   })
 
