@@ -931,7 +931,7 @@ describe('GET /prison/TST', () => {
         .get('/prison/TST')
         .expect(403)
         .expect(res => {
-          expect(res.text).toContain('You do not have access to this prison')
+          expect(res.text).toContain('<title>You do not have access to this prison - ')
           expect(res.text).toContain('TST is not one of your caseloads')
           expect(locationsService.getPrisonConfiguration).not.toHaveBeenCalled()
         })
@@ -970,7 +970,7 @@ describe('GET /prison/TST', () => {
           .get('/prison/CADM_I')
           .expect(200)
           .expect(res => {
-            expect(res.text).toContain('Change your caseload to a prison')
+            expect(res.text).toContain('<title>Change your caseload to a prison - ')
             expect(res.text).toContain('Central Administration Caseload For Hmps, which is not a prison')
             expect(res.text).toContain('/change-caseload')
             expect(locationsService.getNonResidentialLocations).not.toHaveBeenCalled()
