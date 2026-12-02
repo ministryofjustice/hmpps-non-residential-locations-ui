@@ -18,6 +18,8 @@ export declare module 'express-session' {
 }
 
 interface AllLocals {
+  /** Set by the form wizard to the start of the current journey, e.g. /location/{id}/edit */
+  baseUrl?: string
   actions: { text: string; href: string; classes: string; preventDoubleClick?: boolean }[]
   stack?: string
   status?: number
