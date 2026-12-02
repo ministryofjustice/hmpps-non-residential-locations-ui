@@ -142,11 +142,17 @@ describe('form wizard journey errors raised by the wizard itself', () => {
       .expect('Location', '/location/abc/edit/details')
   })
 
-  it('sends a step submitted after the session has expired to the start of the journey', () => {
-    return request(wizardApp())
+  it('sends a step submitted after the session has expired to the start of the journey, which carries on', async () => {
+    const agent = request.agent(wizardApp())
+    await agent
       .post('/location/abc/edit/details')
       .set('Cookie', 'hmpo-wizard-sc=1')
       .expect(302)
       .expect('Location', '/location/abc/edit')
+    return agent
+      .get('/location/abc/edit')
+      .set('Cookie', 'hmpo-wizard-sc=1')
+      .expect(302)
+      .expect('Location', '/location/abc/edit/details')
   })
 })
