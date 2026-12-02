@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express'
 import type { HTTPError, ResponseError } from 'superagent'
 import logger from '../logger'
+import { reportException } from './utils/azureAppInsights'
 
 export default function createErrorHandler(production: boolean) {
   return (error: HTTPError, req: Request, res: Response, next: NextFunction): void => {
@@ -29,7 +30,19 @@ export default function createErrorHandler(production: boolean) {
       return res.render('pages/errors/404', { production })
     }
 
-    res.status(error.status || 500)
+    const status = error.status || 500
+    res.status(status)
+
+    // A fault: record it as an exception, linked to the request, as well as in the log
+    if (status >= 500) {
+      reportException(error, {
+        method: req.method,
+        route: req.route?.path,
+        path: req.path,
+        status,
+        apiStatus: errorStatus,
+      })
+    }
 
     return res.render('pages/errors/generic')
   }
