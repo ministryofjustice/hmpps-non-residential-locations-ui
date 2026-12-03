@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express'
 import type { HTTPError, ResponseError } from 'superagent'
 import logger from '../logger'
+import { reportException } from './utils/azureAppInsights'
 
 /**
  * Errors the form wizard (hmpo-form-wizard) raises when a journey cannot carry on from where the user is. Neither
@@ -53,7 +54,20 @@ export default function createErrorHandler(production: boolean) {
       return res.render('pages/errors/404', { production })
     }
 
-    res.status(error.status || 500)
+    const status = error.status || 500
+    res.status(status)
+
+    // A fault: record it as an exception, linked to the request, as well as in the log
+    if (status >= 500) {
+      // The path without its query string, which can hold the free-text name search. The status of the API call,
+      // if a failed call caused this.
+      reportException(error, {
+        method: req.method,
+        path: req.path,
+        status,
+        apiStatus: 'responseStatus' in error ? error.responseStatus : undefined,
+      })
+    }
 
     return res.render('pages/errors/generic')
   }
