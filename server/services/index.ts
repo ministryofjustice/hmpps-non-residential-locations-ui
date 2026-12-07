@@ -1,23 +1,19 @@
+import { AuditServiceFactory } from '@ministryofjustice/hmpps-audit-client'
+import config from '../config'
+import logger from '../../logger'
 import { dataAccess } from '../data'
-import AuditService from './auditService'
 import LocationsService from './locationsService'
 import AuthService from './authService'
 import ManageUsersService from './manageUsersService'
 import FeComponentsService from './feComponentsService'
 
 export const services = () => {
-  const {
-    applicationInfo,
-    hmppsAuditClient,
-    hmppsAuthClient,
-    locationsApiClient,
-    manageUsersApiClient,
-    feComponentsClient,
-  } = dataAccess()
+  const { applicationInfo, hmppsAuthClient, locationsApiClient, manageUsersApiClient, feComponentsClient } =
+    dataAccess()
 
   return {
     applicationInfo,
-    auditService: new AuditService(hmppsAuditClient),
+    auditService: AuditServiceFactory.createInstance(config.sqs.audit, logger),
     locationsService: new LocationsService(locationsApiClient),
     manageUsersService: new ManageUsersService(manageUsersApiClient),
     authService: new AuthService(hmppsAuthClient),

@@ -13,7 +13,6 @@ buildAppInsightsClient(applicationInfo)
 
 import { redisClient } from './redisClient'
 import config from '../config'
-import HmppsAuditClient from './hmppsAuditClient'
 import logger from '../../logger'
 import LocationsApiClient from './locationsApiClient'
 import ManageUsersApiClient from './manageUsersApiClient'
@@ -31,11 +30,10 @@ export const dataAccess = () => {
     hmppsAuthClient,
     locationsApiClient: new LocationsApiClient(redisClient, hmppsAuthClient),
     manageUsersApiClient: new ManageUsersApiClient(redisClient, hmppsAuthClient),
-    hmppsAuditClient: new HmppsAuditClient(config.sqs.audit),
     feComponentsClient: new FeComponentsClient(hmppsAuthClient),
   }
 }
 
 export type DataAccess = ReturnType<typeof dataAccess>
 
-export { AuthenticationClient, HmppsAuditClient, LocationsApiClient }
+export { AuthenticationClient, LocationsApiClient }

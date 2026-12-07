@@ -7,11 +7,9 @@ import deriveLocationHierarchy from '../utils/deriveLocationHierarchy'
 import validateCaseload from '../middleware/validateCaseload'
 import handleCaseloadChange from '../middleware/handleCaseloadChange'
 import asyncMiddleware from '../middleware/asyncMiddleware'
-import logPageView from '../middleware/logPageView'
-import { Page } from '../services/auditService'
 import resolveFilterState, { DEFAULT_STATUSES, apiSortParam, buildQueryString } from '../utils/listFilterState'
 
-export default function routes({ locationsService, auditService }: Services): Router {
+export default function routes({ locationsService }: Services): Router {
   const router = Router()
 
   router.get('/', (req, res) => {
@@ -33,7 +31,6 @@ export default function routes({ locationsService, auditService }: Services): Ro
     },
     handleCaseloadChange(),
     validateCaseload(),
-    logPageView(auditService, Page.LIST_NON_RESIDENTIAL_LOCATIONS),
     asyncMiddleware(async (req, res, next) => {
       const { systemToken } = req.session
       const { prisonId } = res.locals
