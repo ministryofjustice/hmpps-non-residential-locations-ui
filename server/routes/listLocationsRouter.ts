@@ -5,13 +5,9 @@ import type { Location } from '../@types/locationsApi/locationsApiTypes'
 import logger from '../../logger'
 import deriveLocationHierarchy from '../utils/deriveLocationHierarchy'
 import validateCaseload from '../middleware/validateCaseload'
+import handleCaseloadChange from '../middleware/handleCaseloadChange'
 import asyncMiddleware from '../middleware/asyncMiddleware'
-import resolveFilterState, {
-  ALL_STATUSES,
-  DEFAULT_STATUSES,
-  apiSortParam,
-  buildQueryString,
-} from '../utils/listFilterState'
+import resolveFilterState, { DEFAULT_STATUSES, apiSortParam, buildQueryString } from '../utils/listFilterState'
 
 export default function routes({ locationsService }: Services): Router {
   const router = Router()
@@ -23,9 +19,17 @@ export default function routes({ locationsService }: Services): Router {
   router.get(
     '/prison/:prisonId',
     (req, res, next) => {
-      res.locals.prisonId = req.params.prisonId
-      next()
+      // Prison IDs are upper case. Send a lower-case one, e.g. /prison/cfi, to the upper-case address.
+      const prisonId = req.params.prisonId as string
+      if (prisonId !== prisonId.toUpperCase()) {
+        const queryStart = req.originalUrl.indexOf('?')
+        const query = queryStart === -1 ? '' : req.originalUrl.substring(queryStart)
+        return res.redirect(`/prison/${encodeURIComponent(prisonId.toUpperCase())}${query}`)
+      }
+      res.locals.prisonId = prisonId
+      return next()
     },
+    handleCaseloadChange(),
     validateCaseload(),
     asyncMiddleware(async (req, res, next) => {
       const { systemToken } = req.session
@@ -35,6 +39,14 @@ export default function routes({ locationsService }: Services): Router {
         logger.info(`Getting prison configuration for ${prisonId}`)
         await locationsService.getPrisonConfiguration(systemToken, prisonId)
       } catch (error) {
+        // The API rejects an ID that is not a prison's with 400. This happens when the user has signed in with a
+        // central administration (CADM_I) account, which has no prisons: ask them to sign in with their prison
+        // account instead.
+        if (error.responseStatus === 400) {
+          logger.info(`${prisonId} is not a prison, asking the user to sign in with their prison account`)
+          const caseload = res.locals.user.caseloads.find(c => c.id === prisonId)
+          return res.render('pages/errors/notAPrison', { caseloadName: caseload?.name || prisonId })
+        }
         logger.error(`Error getting prison configuration for ${prisonId}. Prison may not exist.  ${error}`)
         return next(error)
       }
@@ -67,33 +79,37 @@ export default function routes({ locationsService }: Services): Router {
       const pageNo = page && !Number.isNaN(Number(page)) ? Number(page) - 1 : null
       const sortParamForApi = apiSortParam(sortParam)
 
-      // Fetch service types for the service filter. The list is filtered at the individual
-      // service-type level (e.g. "Adjudications - hearing location") rather than by service family.
-      const serviceTypes = await locationsService.getServiceTypes(systemToken)
-
-      // Fetch counts for each status and each service type in parallel
-      const statusCountPromises = ALL_STATUSES.map(s =>
-        locationsService.getNonResidentialLocationCount(systemToken, prisonId, [s]),
-      )
-      const serviceCountPromises = serviceTypes.map(type =>
-        locationsService.getNonResidentialLocationCount(systemToken, prisonId, ALL_STATUSES, [type.key]),
-      )
-
-      const [statusCountValues, serviceCountValues] = await Promise.all([
-        Promise.all(statusCountPromises),
-        Promise.all(serviceCountPromises),
+      // The service types for the service filter, the number of locations for each status and each service
+      // type (one call), and the page of locations, all at once since none depends on another. The list is
+      // filtered at the individual service-type level (e.g. "Adjudications - hearing location") rather than
+      // by service family. With no status selected the list is empty, so it is not fetched.
+      const [serviceTypes, counts, locationsResult] = await Promise.all([
+        locationsService.getServiceTypes(systemToken),
+        locationsService.getNonResidentialCounts(systemToken, prisonId),
+        selectedStatuses.length === 0
+          ? null
+          : locationsService.getNonResidentialLocations(
+              systemToken,
+              prisonId,
+              pageNo ? `${pageNo}` : undefined,
+              selectedStatuses,
+              sortParamForApi,
+              selectedServiceTypes,
+              wildcardName,
+              pageSize,
+            ),
       ])
 
       const statusCounts = {
-        ACTIVE: statusCountValues[0],
-        INACTIVE: statusCountValues[1],
-        ARCHIVED: statusCountValues[2],
+        ACTIVE: counts.statuses.ACTIVE ?? 0,
+        INACTIVE: counts.statuses.INACTIVE ?? 0,
+        ARCHIVED: counts.statuses.ARCHIVED ?? 0,
       }
 
-      const serviceTypeOptions = serviceTypes.map((type, index) => ({
+      const serviceTypeOptions = serviceTypes.map(type => ({
         key: type.key,
         description: type.description,
-        count: serviceCountValues[index],
+        count: counts.serviceTypes[type.key] ?? 0,
         checked: selectedServiceTypes.includes(type.key),
       }))
 
@@ -129,8 +145,8 @@ export default function routes({ locationsService }: Services): Router {
         localName: null,
       })
 
-      // If no statuses selected, show an empty result
-      if (selectedStatuses.length === 0) {
+      // No status selected, so the list was not fetched: show an empty result
+      if (!locationsResult) {
         const emptyLocations = {
           content: [] as never[],
           numberOfElements: 0,
@@ -167,18 +183,6 @@ export default function routes({ locationsService }: Services): Router {
           viewAllHref: null as string | null,
         })
       }
-
-      // Fetch locations for selected statuses
-      const locationsResult = await locationsService.getNonResidentialLocations(
-        systemToken,
-        prisonId,
-        pageNo ? `${pageNo}` : undefined,
-        selectedStatuses,
-        sortParamForApi,
-        selectedServiceTypes,
-        wildcardName,
-        pageSize,
-      )
 
       const { locations } = locationsResult
       const { pageable } = locations

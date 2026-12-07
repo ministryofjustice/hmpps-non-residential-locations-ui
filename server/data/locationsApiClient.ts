@@ -2,7 +2,13 @@ import type { AuthenticationClient } from '@ministryofjustice/hmpps-auth-clients
 import config from '../config'
 import BaseApiClient from './baseApiClient'
 import { RedisClient } from './redisClient'
-import { Location, NonResidentialSummary, Constant, CompoundConstant } from '../@types/locationsApi/locationsApiTypes'
+import {
+  Location,
+  NonResidentialSummary,
+  NonResidentialCounts,
+  Constant,
+  CompoundConstant,
+} from '../@types/locationsApi/locationsApiTypes'
 import { PrisonConfiguration } from './types/prisonConfiguration'
 
 export default class LocationsApiClient extends BaseApiClient {
@@ -27,6 +33,11 @@ export default class LocationsApiClient extends BaseApiClient {
       path: '/locations/non-residential/summary/:prisonId',
       requestType: 'get',
       queryParams: ['page', 'size', 'status', 'sort', 'serviceFamilyType', 'serviceType', 'localName'],
+    }),
+
+    getNonResidentialCounts: this.apiCall<NonResidentialCounts, { prisonId: string }>({
+      path: '/locations/non-residential/summary/:prisonId/counts',
+      requestType: 'get',
     }),
 
     getNonResidentialLocation: this.apiCall<Location, { locationId: string }>({

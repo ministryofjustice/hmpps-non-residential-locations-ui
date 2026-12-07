@@ -1,0 +1,25 @@
+{% extends "../../partials/layout.njk" %}
+
+{% set title = "Sign in with your prison account" %}
+
+{% block content %}
+  <div class="govuk-width-container">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">{{ title }}</h1>
+
+        <p class="govuk-body">
+          You are signed in with an account for {{ caseloadName }}, which is not a prison. Non-residential locations are managed for each prison.
+        </p>
+
+        <p class="govuk-body">
+          Sign out, then sign in with the account you use for your prison.
+        </p>
+
+        <p class="govuk-body">
+          <a class="govuk-link" href="/sign-out">Sign out</a>
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

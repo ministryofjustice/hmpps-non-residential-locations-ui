@@ -13,5 +13,12 @@ export type Location = components['schemas']['NonResidentialLocationDTO'] & {
   hiddenFromList?: boolean
   canBeHiddenFromList?: boolean
 }
+// Declared here until the generated types are refreshed (`npm run generate-location-api-types`) once the
+// counts endpoint is on dev (MAPB-1210). Keys are location statuses and service type keys.
+export type NonResidentialCounts = {
+  prisonId: string
+  statuses: Record<string, number>
+  serviceTypes: Record<string, number>
+}
 export type Constant = components['schemas']['Constant']
 export type CompoundConstant = components['schemas']['CompoundConstant']

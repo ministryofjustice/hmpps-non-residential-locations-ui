@@ -1,6 +1,7 @@
 import { DataTelemetry, EnvelopeTelemetry } from 'applicationinsights/out/Declarations/Contracts'
+import * as appInsights from 'applicationinsights'
 import { Contracts } from 'applicationinsights'
-import { ignoredDependenciesProcessor, ignoredRequestsProcessor } from './azureAppInsights'
+import { ignoredDependenciesProcessor, ignoredRequestsProcessor, reportException } from './azureAppInsights'
 
 const createEnvelope = (properties: Record<string, string | boolean>, baseType = 'RequestData') =>
   ({
@@ -72,5 +73,26 @@ describe('azureAppInsights', () => {
         expect(ignoredDependenciesProcessor(envelope)).toBe(true)
       },
     )
+  })
+})
+
+describe('reportException', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('does nothing when Application Insights is not set up', () => {
+    expect(appInsights.defaultClient).toBeUndefined()
+    expect(() => reportException(new Error('Something broke'), { status: 500 })).not.toThrow()
+  })
+
+  it('sends the error and its properties as an exception', () => {
+    const trackException = jest.fn()
+    jest.replaceProperty(appInsights, 'defaultClient', { trackException } as unknown as appInsights.TelemetryClient)
+    const error = new Error('Something broke')
+
+    reportException(error, { status: 500, path: '/prison/TST' })
+
+    expect(trackException).toHaveBeenCalledWith({ exception: error, properties: { status: 500, path: '/prison/TST' } })
   })
 })

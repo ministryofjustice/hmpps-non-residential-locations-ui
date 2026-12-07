@@ -10,6 +10,7 @@ describe('LocationsService', () => {
   beforeEach(() => {
     locationsApiClient.locations = {
       getNonResidentialSummary: Object.assign(jest.fn(), { clearCache: jest.fn() }),
+      getNonResidentialCounts: Object.assign(jest.fn(), { clearCache: jest.fn() }),
       getNonResidentialLocation: Object.assign(jest.fn(), { clearCache: jest.fn() }),
       getNonResidentialLocationByLocalName: Object.assign(jest.fn(), { clearCache: jest.fn() }),
       updateNonResidentialLocation: Object.assign(jest.fn(), { clearCache: jest.fn() }),
@@ -39,6 +40,13 @@ describe('LocationsService', () => {
       size: '150',
       sort: 'status,desc',
       status: 'ACTIVE',
+    })
+  })
+
+  it('should get the counts for the list filters in one call', async () => {
+    await locationsService.getNonResidentialCounts('some-token', 'MDI')
+    expect(locationsApiClient.locations.getNonResidentialCounts).toHaveBeenCalledWith('some-token', {
+      prisonId: 'MDI',
     })
   })
 

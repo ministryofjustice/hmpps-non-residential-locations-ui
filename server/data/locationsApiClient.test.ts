@@ -34,6 +34,24 @@ describe('LocationsApiClient', () => {
     jest.resetAllMocks()
   })
 
+  describe('getNonResidentialCounts', () => {
+    it('should get the counts for a prison from the counts endpoint', async () => {
+      const response = {
+        prisonId: 'MDI',
+        statuses: { ACTIVE: 12, INACTIVE: 3, ARCHIVED: 4, DRAFT: 0 },
+        serviceTypes: { APPOINTMENT: 7, HEARING_LOCATION: 1 },
+      }
+
+      fakeApi
+        .get('/locations/non-residential/summary/MDI/counts')
+        .matchHeader('authorization', `Bearer ${token.access_token}`)
+        .reply(200, response)
+
+      const output = await locationsApiClient.locations.getNonResidentialCounts(token.access_token, { prisonId: 'MDI' })
+      expect(output).toEqual(response)
+    })
+  })
+
   describe('getNonResidentialLocationByLocalName', () => {
     it('should return data from api', async () => {
       const response = { id: 'LOC-1', localName: 'Gym' }

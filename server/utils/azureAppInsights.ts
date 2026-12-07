@@ -107,3 +107,11 @@ export function appInsightsMiddleware(): RequestHandler {
     next()
   }
 }
+
+/**
+ * Records an error as an exception in Application Insights, linked to the request it happened in. Errors handled by
+ * the error handler are otherwise only logged, so they do not appear as exceptions.
+ */
+export function reportException(error: Error, properties: Record<string, unknown>): void {
+  defaultClient?.trackException({ exception: error, properties })
+}

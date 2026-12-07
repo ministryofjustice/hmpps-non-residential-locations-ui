@@ -1,7 +1,36 @@
 import { SuperAgentRequest, Response } from 'superagent'
 import { stubFor } from './wiremock'
 
+// The list page also asks for the counts beside its filters in one call (MAPB-1210), so each list stub
+// below stubs the counts too.
+const stubNonResidentialCounts = ({
+  prisonId,
+  statuses = {},
+  serviceTypes = {},
+}: {
+  prisonId: string
+  statuses?: Record<string, number>
+  serviceTypes?: Record<string, number>
+}): SuperAgentRequest =>
+  stubFor({
+    request: {
+      method: 'GET',
+      urlPath: `/locations-api/locations/non-residential/summary/${prisonId}/counts`,
+    },
+    response: {
+      status: 200,
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      jsonBody: {
+        prisonId,
+        statuses: { ACTIVE: 0, INACTIVE: 0, ARCHIVED: 0, DRAFT: 0, ...statuses },
+        serviceTypes,
+      },
+    },
+  })
+
 export default {
+  stubNonResidentialCounts,
+
   stubLocationsHealthPing: (httpStatus = 200): SuperAgentRequest =>
     stubFor({
       request: {
@@ -134,108 +163,111 @@ export default {
     includeArchived?: boolean
     isLeafLevel?: boolean
     canBeHiddenFromList?: boolean
-  }): SuperAgentRequest =>
-    stubFor({
-      request: {
-        method: 'GET',
-        urlPath: `/locations-api/locations/non-residential/summary/${prisonId}`,
-      },
-      response: {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
+  }): Promise<Response[]> =>
+    Promise.all([
+      stubFor({
+        request: {
+          method: 'GET',
+          urlPath: `/locations-api/locations/non-residential/summary/${prisonId}`,
         },
-        jsonBody: {
-          prisonId,
-          locations: {
-            totalElements: 0,
-            totalPages: 0,
-            size: 0,
-            content: [
-              {
-                id: '2475f250-434a-4257-afe7-b911f1773a4d',
-                prisonId: 'MDI',
-                localName: 'Gym',
-                code: '001',
-                pathHierarchy: 'A-1-001',
-                locationType: 'ADJUDICATION_ROOM',
-                permanentlyInactive: false,
-                permanentlyInactiveReason: 'Demolished',
-                usedByGroupedServices: ['ACTIVITIES_APPOINTMENTS'],
-                usedByServices: ['APPOINTMENT'],
-                status: 'ACTIVE',
-                deactivatedDate: '2023-01-23T12:23:00',
-                deactivatedReason: 'DAMAGED',
-                deactivationReasonDescription: 'Window damage',
-                deactivatedBy: 'string',
-                level: 1,
-                parentId: '57718979-573c-433a-9e51-2d83f887c11c',
-                locationHierarchy: [
-                  {
-                    prisonId: 'MDI',
-                    code: 'A-1',
-                    localName: 'Houseblock 1',
-                    pathHierarchy: 'A-1',
-                    type: 'WING',
-                    level: 1,
-                  },
-                  {
-                    prisonId: 'MDI',
-                    code: '001',
-                    localName: 'Gym',
-                    pathHierarchy: 'A-1-001',
-                    type: 'ADJUDICATION_ROOM',
-                    level: 2,
-                  },
-                ],
-                isLeafLevel,
-                hiddenFromList: false,
-                canBeHiddenFromList,
-              },
-              ...(includeArchived
-                ? [
+        response: {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json;charset=UTF-8',
+          },
+          jsonBody: {
+            prisonId,
+            locations: {
+              totalElements: 0,
+              totalPages: 0,
+              size: 0,
+              content: [
+                {
+                  id: '2475f250-434a-4257-afe7-b911f1773a4d',
+                  prisonId: 'MDI',
+                  localName: 'Gym',
+                  code: '001',
+                  pathHierarchy: 'A-1-001',
+                  locationType: 'ADJUDICATION_ROOM',
+                  permanentlyInactive: false,
+                  permanentlyInactiveReason: 'Demolished',
+                  usedByGroupedServices: ['ACTIVITIES_APPOINTMENTS'],
+                  usedByServices: ['APPOINTMENT'],
+                  status: 'ACTIVE',
+                  deactivatedDate: '2023-01-23T12:23:00',
+                  deactivatedReason: 'DAMAGED',
+                  deactivationReasonDescription: 'Window damage',
+                  deactivatedBy: 'string',
+                  level: 1,
+                  parentId: '57718979-573c-433a-9e51-2d83f887c11c',
+                  locationHierarchy: [
                     {
-                      id: 'archived-location-id',
                       prisonId: 'MDI',
-                      localName: 'Old Chapel',
-                      code: '002',
-                      pathHierarchy: 'A-1-002',
-                      locationType: 'ADJUDICATION_ROOM',
-                      permanentlyInactive: true,
-                      usedByGroupedServices: [],
-                      usedByServices: [],
-                      status: 'ARCHIVED',
+                      code: 'A-1',
+                      localName: 'Houseblock 1',
+                      pathHierarchy: 'A-1',
+                      type: 'WING',
                       level: 1,
                     },
-                  ]
-                : []),
-            ],
-            number: 0,
-            first: true,
-            last: true,
-            sort: {
-              empty: true,
-              sorted: true,
-              unsorted: true,
-            },
-            numberOfElements: 0,
-            pageable: {
-              offset: 0,
+                    {
+                      prisonId: 'MDI',
+                      code: '001',
+                      localName: 'Gym',
+                      pathHierarchy: 'A-1-001',
+                      type: 'ADJUDICATION_ROOM',
+                      level: 2,
+                    },
+                  ],
+                  isLeafLevel,
+                  hiddenFromList: false,
+                  canBeHiddenFromList,
+                },
+                ...(includeArchived
+                  ? [
+                      {
+                        id: 'archived-location-id',
+                        prisonId: 'MDI',
+                        localName: 'Old Chapel',
+                        code: '002',
+                        pathHierarchy: 'A-1-002',
+                        locationType: 'ADJUDICATION_ROOM',
+                        permanentlyInactive: true,
+                        usedByGroupedServices: [],
+                        usedByServices: [],
+                        status: 'ARCHIVED',
+                        level: 1,
+                      },
+                    ]
+                  : []),
+              ],
+              number: 0,
+              first: true,
+              last: true,
               sort: {
                 empty: true,
                 sorted: true,
                 unsorted: true,
               },
-              pageSize: 0,
-              paged: true,
-              pageNumber: 0,
-              unpaged: true,
+              numberOfElements: 0,
+              pageable: {
+                offset: 0,
+                sort: {
+                  empty: true,
+                  sorted: true,
+                  unsorted: true,
+                },
+                pageSize: 0,
+                paged: true,
+                pageNumber: 0,
+                unpaged: true,
+              },
+              empty: true,
             },
-            empty: true,
           },
         },
-      },
-    }),
+      }),
+      stubNonResidentialCounts({ prisonId, statuses: { ACTIVE: 1, ARCHIVED: includeArchived ? 1 : 0 } }),
+    ]),
 
   stubNonResidentialLocationWithStatuses: ({
     prisonId,
@@ -247,62 +279,72 @@ export default {
       localName: string
       status: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED'
     }>
-  }): SuperAgentRequest =>
-    stubFor({
-      request: {
-        method: 'GET',
-        urlPath: `/locations-api/locations/non-residential/summary/${prisonId}`,
-      },
-      response: {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
+  }): Promise<Response[]> =>
+    Promise.all([
+      stubFor({
+        request: {
+          method: 'GET',
+          urlPath: `/locations-api/locations/non-residential/summary/${prisonId}`,
         },
-        jsonBody: {
-          prisonId,
-          locations: {
-            totalElements: locations.length,
-            totalPages: 1,
-            size: locations.length,
-            content: locations.map(loc => ({
-              id: loc.id,
-              prisonId,
-              localName: loc.localName,
-              code: loc.id.substring(0, 3),
-              pathHierarchy: `A-1-${loc.id.substring(0, 3)}`,
-              locationType: 'ADJUDICATION_ROOM',
-              permanentlyInactive: loc.status === 'ARCHIVED',
-              usedByGroupedServices: ['ACTIVITIES_APPOINTMENTS'],
-              usedByServices: ['APPOINTMENT'],
-              status: loc.status,
-              level: 1,
-            })),
-            number: 0,
-            first: true,
-            last: true,
-            sort: {
-              empty: true,
-              sorted: true,
-              unsorted: true,
-            },
-            numberOfElements: locations.length,
-            pageable: {
-              offset: 0,
+        response: {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json;charset=UTF-8',
+          },
+          jsonBody: {
+            prisonId,
+            locations: {
+              totalElements: locations.length,
+              totalPages: 1,
+              size: locations.length,
+              content: locations.map(loc => ({
+                id: loc.id,
+                prisonId,
+                localName: loc.localName,
+                code: loc.id.substring(0, 3),
+                pathHierarchy: `A-1-${loc.id.substring(0, 3)}`,
+                locationType: 'ADJUDICATION_ROOM',
+                permanentlyInactive: loc.status === 'ARCHIVED',
+                usedByGroupedServices: ['ACTIVITIES_APPOINTMENTS'],
+                usedByServices: ['APPOINTMENT'],
+                status: loc.status,
+                level: 1,
+              })),
+              number: 0,
+              first: true,
+              last: true,
               sort: {
                 empty: true,
                 sorted: true,
                 unsorted: true,
               },
-              pageSize: 35,
-              paged: true,
-              pageNumber: 0,
-              unpaged: false,
+              numberOfElements: locations.length,
+              pageable: {
+                offset: 0,
+                sort: {
+                  empty: true,
+                  sorted: true,
+                  unsorted: true,
+                },
+                pageSize: 35,
+                paged: true,
+                pageNumber: 0,
+                unpaged: false,
+              },
+              empty: locations.length === 0,
             },
-            empty: locations.length === 0,
           },
         },
-      },
-    }),
+      }),
+      stubNonResidentialCounts({
+        prisonId,
+        statuses: {
+          ACTIVE: locations.filter(loc => loc.status === 'ACTIVE').length,
+          INACTIVE: locations.filter(loc => loc.status === 'INACTIVE').length,
+          ARCHIVED: locations.filter(loc => loc.status === 'ARCHIVED').length,
+        },
+      }),
+    ]),
 
   stubNonResidentialLocationMultiPage: ({
     prisonId,
@@ -355,6 +397,7 @@ export default {
     const totalPages = Math.ceil(totalElements / defaultPageSize)
 
     return Promise.all([
+      stubNonResidentialCounts({ prisonId, statuses: { ACTIVE: totalElements } }),
       stubFor({
         priority: 1,
         request: {
