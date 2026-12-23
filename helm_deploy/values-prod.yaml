@@ -15,4 +15,3 @@ generic-service:
     DPS_URL: "https://dps.prison.service.justice.gov.uk"
     SERVICE_LOCATIONS_LANDING_URL: "https://locations-inside-prison.hmpps.service.justice.gov.uk"
     SERVICE_RESIDENTIAL_LOCATIONS_URL: "https://locations-inside-prison.hmpps.service.justice.gov.uk"
-    AUDIT_ENABLED: "false"
