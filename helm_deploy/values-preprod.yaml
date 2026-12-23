@@ -18,4 +18,4 @@ generic-service:
     SERVICE_LOCATIONS_LANDING_URL: "https://locations-inside-prison-preprod.hmpps.service.justice.gov.uk"
     SERVICE_RESIDENTIAL_LOCATIONS_URL: "https://locations-inside-prison-preprod.hmpps.service.justice.gov.uk"
     ENVIRONMENT_NAME: PRE-PRODUCTION
-    AUDIT_ENABLED: "false"
+    AUDIT_ENABLED: "true"
